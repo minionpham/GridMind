@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.gridmind.audio.GameSound
+import com.example.gridmind.audio.LocalGameAudio
 import com.example.gridmind.domain.model.GameMode
 import com.example.gridmind.presentation.description
 import com.example.gridmind.presentation.home.ModeArt
@@ -42,9 +44,13 @@ fun ModeScreen(
     onStatistics: () -> Unit,
     onBack: () -> Unit
 ) {
+    val audio = LocalGameAudio.current
     GradientScreen {
         Column(Modifier.fillMaxSize()) {
-            IconButton(onClick = onBack, modifier = Modifier.padding(8.dp)) {
+            IconButton(onClick = {
+                audio.play(GameSound.CLICK)
+                onBack()
+            }, modifier = Modifier.padding(8.dp)) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back",
@@ -88,12 +94,21 @@ fun ModeScreen(
                 ) {
                     PrimaryButton(
                         "Continue \u00B7 Level ${state.highestUnlockedLevel}",
-                        onPlay,
+                        {
+                            audio.play(GameSound.TAP)
+                            onPlay()
+                        },
                         Modifier.fillMaxWidth().testTag("play_button")
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SecondaryButton("Select level", onLevels, Modifier.weight(1f).testTag("levels_button"))
-                        SecondaryButton("Statistics", onStatistics, Modifier.weight(1f).testTag("statistics_button"))
+                        SecondaryButton("Select level", {
+                            audio.play(GameSound.CLICK)
+                            onLevels()
+                        }, Modifier.weight(1f).testTag("levels_button"))
+                        SecondaryButton("Statistics", {
+                            audio.play(GameSound.CLICK)
+                            onStatistics()
+                        }, Modifier.weight(1f).testTag("statistics_button"))
                     }
                 }
             }

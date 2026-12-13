@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.gridmind.audio.GameSound
+import com.example.gridmind.audio.LocalGameAudio
 import com.example.gridmind.ui.components.GradientScreen
 
 private const val PREVIEW_LOCKED_LEVELS = 3
@@ -36,11 +38,15 @@ fun LevelSelectScreen(
     onBack: () -> Unit,
     detailFor: (Int) -> String
 ) {
+    val audio = LocalGameAudio.current
     val levels = (1..state.highestUnlockedLevel + PREVIEW_LOCKED_LEVELS).toList()
     GradientScreen {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = {
+                    audio.play(GameSound.CLICK)
+                    onBack()
+                }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
                 Text("Select level", style = MaterialTheme.typography.headlineMedium)
@@ -59,7 +65,10 @@ fun LevelSelectScreen(
                         current = level == state.highestUnlockedLevel,
                         bestScore = state.bestScores[level],
                         detail = detailFor(level),
-                        onClick = { onLevelSelected(level) }
+                        onClick = {
+                            audio.play(GameSound.TAP)
+                            onLevelSelected(level)
+                        }
                     )
                 }
             }

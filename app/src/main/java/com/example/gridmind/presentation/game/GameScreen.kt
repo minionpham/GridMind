@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -21,6 +20,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gridmind.audio.GameSound
+import com.example.gridmind.audio.LocalGameAudio
 import com.example.gridmind.domain.model.GamePhase
 import com.example.gridmind.domain.model.GameResult
 import com.example.gridmind.domain.model.GameState
@@ -40,11 +41,10 @@ fun GameScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val feedback = remember(context) { FeedbackPlayer(context) }
+    val audio = LocalGameAudio.current
+    val feedback = remember(context, audio) { FeedbackPlayer(context, audio) }
     val settings by rememberUpdatedState(uiState.settings)
     val finished by rememberUpdatedState(onRoundFinished)
-
-    DisposableEffect(feedback) { onDispose { feedback.release() } }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -57,10 +57,24 @@ fun GameScreen(
 
     BackHandler(onBack = onExit)
 
+    val urgent = uiState.game.phase == GamePhase.WAITING_FOR_ANSWER &&
+        uiState.game.answerRemainingMillis <= URGENT_MILLIS
+    LaunchedEffect(urgent) {
+        if (urgent && settings.soundEnabled) audio.play(GameSound.WARNING)
+    }
+
     GameContent(
         game = uiState.game,
-        onCellClick = viewModel::onCellClick,
-        onConfirm = viewModel::onConfirm
+        onCellClick = { index ->
+            if (settings.soundEnabled) {
+                audio.play(if (index in uiState.game.selectedPositions) GameSound.DESELECT else GameSound.SELECT)
+            }
+            viewModel.onCellClick(index)
+        },
+        onConfirm = {
+            if (settings.soundEnabled) audio.play(GameSound.CONFIRM)
+            viewModel.onConfirm()
+        }
     )
 }
 

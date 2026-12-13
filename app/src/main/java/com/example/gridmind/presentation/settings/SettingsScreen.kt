@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.gridmind.audio.GameSound
+import com.example.gridmind.audio.LocalGameAudio
 import com.example.gridmind.domain.model.GameSettings
 import com.example.gridmind.domain.model.ThemeMode
 import com.example.gridmind.ui.components.GradientScreen
@@ -42,11 +44,15 @@ fun SettingsScreen(
     onBack: () -> Unit
 ) {
     var confirmReset by rememberSaveable { mutableStateOf(false) }
+    val audio = LocalGameAudio.current
 
     GradientScreen {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = {
+                    audio.play(GameSound.CLICK)
+                    onBack()
+                }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
                 Text("Settings", style = MaterialTheme.typography.headlineMedium)
@@ -55,21 +61,34 @@ fun SettingsScreen(
                 Modifier.verticalScroll(rememberScrollState()).padding(top = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                SwitchRow("Sound", settings.soundEnabled, onSound, "sound_switch")
-                SwitchRow("Vibration", settings.vibrationEnabled, onVibration, "vibration_switch")
+                SwitchRow("Sound", settings.soundEnabled, { checked ->
+                    // Play immediately so the user hears the effect even when turning it off.
+                    audio.play(GameSound.TAP)
+                    onSound(checked)
+                }, "sound_switch")
+                SwitchRow("Vibration", settings.vibrationEnabled, { checked ->
+                    audio.play(GameSound.CLICK)
+                    onVibration(checked)
+                }, "vibration_switch")
                 Text("Theme", style = MaterialTheme.typography.bodyLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeMode.entries.forEach { mode ->
                         FilterChip(
                             selected = settings.themeMode == mode,
-                            onClick = { onTheme(mode) },
+                            onClick = {
+                                audio.play(GameSound.CLICK)
+                                onTheme(mode)
+                            },
                             label = { Text(mode.name.lowercase().replaceFirstChar { it.uppercase() }) }
                         )
                     }
                 }
                 SecondaryButton(
                     "Reset progress",
-                    { confirmReset = true },
+                    {
+                        audio.play(GameSound.POPUP)
+                        confirmReset = true
+                    },
                     Modifier.fillMaxWidth().testTag("reset_button")
                 )
             }
@@ -82,7 +101,11 @@ fun SettingsScreen(
             title = { Text("Reset progress?") },
             text = { Text("Your level, best score and game history will be permanently deleted.") },
             confirmButton = {
-                TextButton(onClick = { confirmReset = false; onReset() }) { Text("Reset") }
+                TextButton(onClick = {
+                    confirmReset = false
+                    audio.play(GameSound.WARNING)
+                    onReset()
+                }) { Text("Reset") }
             },
             dismissButton = {
                 TextButton(onClick = { confirmReset = false }) { Text("Cancel") }

@@ -35,6 +35,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.gridmind.audio.GameSound
+import com.example.gridmind.audio.LocalGameAudio
 import com.example.gridmind.domain.model.GameMode
 import com.example.gridmind.presentation.description
 import com.example.gridmind.presentation.title
@@ -45,6 +47,7 @@ fun HomeScreen(
     onModeSelected: (GameMode) -> Unit,
     onSettings: () -> Unit
 ) {
+    val audio = LocalGameAudio.current
     GradientScreen {
         Box(Modifier.fillMaxSize()) {
             Column(
@@ -74,12 +77,28 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     GameMode.entries.forEach { mode ->
-                        ModeCard(mode, onClick = { onModeSelected(mode) })
+                        ModeCard(mode, onClick = {
+                            audio.play(GameSound.TAP)
+                            onModeSelected(mode)
+                        })
                     }
                 }
             }
+            Text(
+                "Developed by MinionPham",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 12.dp)
+                    .testTag("footer_credit")
+            )
             IconButton(
-                onClick = onSettings,
+                onClick = {
+                    audio.play(GameSound.CLICK)
+                    onSettings()
+                },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(8.dp)
